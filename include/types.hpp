@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 namespace stdx::details {
 
@@ -13,6 +14,9 @@ struct scan_error {
 template <typename... Ts>
 struct scan_result {
     // здесь ваш код
+    //std::tuple<>;
+
+    void values();
 };
 
 } // namespace stdx::details
