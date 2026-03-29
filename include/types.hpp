@@ -13,10 +13,11 @@ struct scan_error {
 
 template <typename... Ts>
 struct scan_result {
-    // здесь ваш код
-    //std::tuple<>;
+    template <typename... Ts_>
+    scan_result(Ts_&&... vals):values_(std::forward<Ts_>(vals)...) {};
+    std::tuple<Ts...> values_;
 
-    void values();
+    inline auto values() { return values_; };
 };
 
 } // namespace stdx::details
