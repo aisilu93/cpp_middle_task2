@@ -1,8 +1,13 @@
 #pragma once
 
+#include <charconv>
+#include <cinttypes>
+#include <concepts>
+#include <cstdlib>
 #include <expected>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -10,12 +15,44 @@
 
 namespace stdx::details {
 
-// здесь ваш код
+template<typename T>
+std::expected<T, scan_error> parse_value(std::string_view input) 
+requires (std::is_integral_v<T> || std::is_floating_point_v<T>){
+    T value;
+    auto [ptr, ec] = std::from_chars(input.begin(),input.end(),value);
+    if(ec==std::errc()) return value;
+    if(ec==std::errc::result_out_of_range) return std::unexpected(scan_error{"Number is out of range."});
+    return std::unexpected(scan_error{"Unsuccessful scan."});
+}
 
 // Функция для парсинга значения с учетом спецификатора формата
 template <typename T>
 std::expected<T, scan_error> parse_value_with_format(std::string_view input, std::string_view fmt) {
-    // здесь ваш код
+    using T_clean=std::remove_cv_t<T>;
+    auto unsupported_err=std::unexpected(scan_error{"Unsupported typename for the conversion specifier."});
+    if constexpr (std::same_as<T_clean,int8_t> ||std::same_as<T_clean,int16_t> ||
+                std::same_as<T_clean,int32_t> || std::same_as<T_clean,int64_t>) {
+        if (fmt != "%d") return unsupported_err;
+        else return parse_value<T_clean>(input);
+    }
+    else if constexpr (std::same_as<T_clean,uint8_t> || std::same_as<T_clean,uint16_t> ||
+                std::same_as<T_clean,uint32_t> || std::same_as<T_clean,uint64_t>) {
+        if (fmt != "%u") return unsupported_err;
+        else return parse_value<T_clean>(input);
+    }
+    else if constexpr (std::same_as<T_clean,float> || std::same_as<T_clean,double>){
+        if (fmt != "%f") return unsupported_err;
+        else return parse_value<T_clean>(input);
+    }
+    else if constexpr (std::same_as<T_clean,std::string>) {
+        if (fmt!="%s") return unsupported_err;
+        else return std::expected<T,scan_error>{std::string(input)};
+    }
+    else if constexpr (std::same_as<T_clean,std::string_view>){
+        if (fmt!="%s") return unsupported_err;
+        else return std::expected<T,scan_error> {input};
+        }  
+    return unsupported_err;
 }
 
 // Функция для проверки корректности входных данных и выделения из обеих строк интересующих данных для парсинга
@@ -70,4 +107,4 @@ parse_sources(std::string_view input, std::string_view format) {
     return std::pair{format_parts, input_parts};
 }
 
-} // namespace stdx::details
+}  // namespace stdx::details
